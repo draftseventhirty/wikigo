@@ -1,0 +1,112 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"html/template"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/yosssi/gohtml"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
+)
+
+type PageData struct {
+	Title   string
+	Style   template.CSS
+	Content template.HTML
+}
+
+func cleanFileName(str string) string {
+	var b strings.Builder
+	b.Grow(len(str))
+
+	lastWasHyphen := true // Prevents leading hyphens
+
+	for _, r := range str {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+			lastWasHyphen = false
+		} else if (unicode.IsSpace(r) || r == '-') && !lastWasHyphen {
+			b.WriteByte('-')
+			lastWasHyphen = true
+		}
+	}
+
+	return strings.TrimSuffix(b.String(), "-")
+}
+
+func printStats(files int, time float64) {
+	if files == 1 {
+		fmt.Println(fmt.Sprintf("Wrote %d file in %f seconds", files, time))
+	} else {
+		fmt.Println(fmt.Sprintf("Wrote %d files in %f seconds", files, time))
+	}
+}
+
+func genPage(file string) {
+	fileContent, fileErr := os.ReadFile(file)
+	if fileErr != nil {
+		panic(fileErr)
+	}
+	style, _ := os.ReadFile("./template/style.css")
+
+	md := goldmark.New(
+		goldmark.WithExtensions(extension.GFM),
+	)
+
+	var buf bytes.Buffer
+	if err := md.Convert(fileContent, &buf); err != nil {
+		panic(err)
+	}
+
+	templateContent, _ := os.ReadFile("./template/page.html")
+	tmpl := template.Must(template.New("index").Parse(string(templateContent)))
+	pageTitle, _, _ := strings.Cut(string(fileContent), "\n")
+	pageTitle = pageTitle[2:]
+
+	data := PageData{
+		Title:   pageTitle,
+		Style:   template.CSS(style),
+		Content: template.HTML(gohtml.Format(buf.String())),
+	}
+
+	var output bytes.Buffer
+	if err := tmpl.Execute(&output, data); err != nil {
+		panic(err)
+	}
+
+	formatted := gohtml.Format(output.String())
+	finalPath := fmt.Sprintf("./out/pages/%s.html", strings.ToLower(cleanFileName(pageTitle)))
+	if err := os.WriteFile(finalPath, []byte(formatted), 0644); err != nil {
+		panic(err)
+	}
+}
+
+func main() {
+	generatedPages := 0
+	start := time.Now()
+	dir := "./in/pages/"
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+
+		fullPath := filepath.Join(dir, entry.Name())
+		genPage(fullPath)
+		generatedPages++
+	}
+	elapsed := time.Since(start)
+	printStats(generatedPages, elapsed.Seconds())
+}

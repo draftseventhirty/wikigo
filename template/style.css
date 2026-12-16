@@ -1,0 +1,200 @@
+/* wikigo default CSS */
+:root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #202122;
+    --muted: #54595d;
+    --link: #0645ad;
+    --border: #a7d7f9;
+    --rule: #a2a9b1;
+    --code: #f8f9fa;
+    --page: #f6f6f6;
+    --frame: #c8ccd1;
+    --control-border: #eaecf0;
+    --table-head: #eaecf0;
+    --cell-border: #a2a9b1;
+    --visited-link: #0b0080;
+}
+
+:root.dark {
+    color-scheme: dark;
+    --paper: #202122;
+    --ink: #eaecf0;
+    --muted: #a2a9b1;
+    --link: #8ab4f8;
+    --border: #4b6b81;
+    --rule: #54595d;
+    --code: #2c2f33;
+    --page: #101112;
+    --frame: #54595d;
+    --control-border: #54595d;
+    --table-head: #2c2f33;
+    --cell-border: #54595d;
+    --visited-link: #c58af9;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--page);
+    color: var(--ink);
+    font:
+        16px/1.65 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+}
+
+body {
+    max-width: 960px;
+    min-height: 100vh;
+    margin: 2rem auto;
+    padding: 2rem clamp(1.25rem, 5vw, 3.5rem);
+    background: var(--paper);
+    border: 1px solid var(--frame);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    line-height: 1.25;
+    margin: 1.5em 0 0.5em;
+}
+
+h1 {
+    margin-top: 0;
+    padding-bottom: 0.25em;
+    border-bottom: 1px solid var(--rule);
+    font-size: clamp(2rem, 5vw, 2.5rem);
+}
+
+h2 {
+    padding-bottom: 0.2em;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.75rem;
+}
+
+h3 {
+    font-size: 1.35rem;
+}
+
+p {
+    margin: 0.8em 0;
+}
+
+a {
+    color: var(--link);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+a:visited {
+    color: var(--visited-link);
+}
+a:focus-visible {
+    outline: 2px solid #36c;
+    outline-offset: 2px;
+}
+
+ul,
+ol {
+    margin: 0.5em 0 1em;
+    padding-left: 2em;
+}
+
+li {
+    padding: 0.08em 0;
+}
+
+blockquote {
+    margin: 1em 0;
+    padding: 0.25em 1em;
+    border-left: 4px solid var(--border);
+    color: var(--muted);
+}
+
+blockquote p:first-child {
+    margin-top: 0;
+}
+blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+hr {
+    height: 0;
+    margin: 1.5em 0;
+    border: 0;
+    border-top: 1px solid var(--rule);
+}
+
+code,
+pre,
+kbd,
+samp {
+    font-family:
+        ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+}
+
+code,
+kbd {
+    padding: 0.1em 0.35em;
+    border: 1px solid var(--control-border);
+    border-radius: 2px;
+    background: var(--code);
+    font-size: 0.9em;
+}
+
+pre {
+    overflow-x: auto;
+    padding: 1em;
+    border: 1px solid var(--frame);
+    background: var(--code);
+    line-height: 1.45;
+}
+
+pre code {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+table {
+    width: 100%;
+    margin: 1em 0;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.45em 0.7em;
+    border: 1px solid var(--cell-border);
+    text-align: left;
+}
+
+th {
+    background: var(--table-head);
+}
+img,
+embed,
+video {
+    max-width: 100%;
+    height: auto;
+}
+
+@media (max-width: 600px) {
+    body {
+        margin: 0;
+        padding: 1.25rem;
+        border: 0;
+    }
+}
