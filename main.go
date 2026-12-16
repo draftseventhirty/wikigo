@@ -26,7 +26,7 @@ func cleanFileName(str string) string {
 	var b strings.Builder
 	b.Grow(len(str))
 
-	lastWasHyphen := true // Prevents leading hyphens
+	lastWasHyphen := true
 
 	for _, r := range str {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) {
@@ -95,6 +95,23 @@ func genPage(file string) {
 	}
 }
 
+func genIndex(path string) {
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		log.Fatal(err)
+	}
+	links := ""
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		fullPath := filepath.Join(path, entry.Name())
+		links += (fullPath + "\n")
+	}
+	fmt.Println(links)
+}
+
 func main() {
 	generatedPages := 0
 	start := time.Now()
@@ -118,6 +135,7 @@ func main() {
 		genPage(fullPath)
 		generatedPages++
 	}
+	genIndex(outDir)
 	elapsed := time.Since(start)
 	printStats(generatedPages, elapsed.Seconds())
 }
