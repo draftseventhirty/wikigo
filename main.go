@@ -41,6 +41,13 @@ func cleanFileName(str string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
+func createDir(path string) {
+	err := os.MkdirAll(path, os.ModePerm)
+	if err != nil {
+		log.Println(err)
+	}
+}
+
 func printStats(files int, time float64) {
 	if files == 1 {
 		fmt.Println(fmt.Sprintf("Wrote %d file in %f seconds", files, time))
@@ -92,6 +99,10 @@ func main() {
 	generatedPages := 0
 	start := time.Now()
 	dir := "./in/pages/"
+	outDir := "./out/pages"
+
+	createDir(dir)
+	createDir(outDir)
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
