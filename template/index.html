@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+    <head>
+        <script>
+            if (
+                localStorage.getItem("darkMode") === "true" ||
+                (!("darkMode" in localStorage) &&
+                    window.matchMedia("(prefers-color-scheme: dark)").matches)
+            ) {
+                document.documentElement.classList.add("dark");
+            }
+        </script>
+        <title>{{.Title}}</title>
+        <style>
+            {{.Style}}
+        </style>
+    </head>
+    <body>
+        <h1>Welcome to {{.Title}}</h1>
+        <h3>Pages:</h3>
+        <ul>
+            {{ range .Pages}}
+                    <li><a href="{{.PageLink}}">{{.PageTitle}}</a></li>
+            {{ end }}
+        </ul>
+    </body>
+</html>

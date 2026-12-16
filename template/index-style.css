@@ -1,0 +1,100 @@
+/* wikigo index CSS */
+:root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #202122;
+    --muted: #54595d;
+    --link: #0645ad;
+    --rule: #a2a9b1;
+    --page: #f6f6f6;
+    --frame: #c8ccd1;
+    --visited-link: #0b0080;
+}
+
+:root.dark {
+    color-scheme: dark;
+    --paper: #202122;
+    --ink: #eaecf0;
+    --muted: #a2a9b1;
+    --link: #8ab4f8;
+    --rule: #54595d;
+    --page: #101112;
+    --frame: #54595d;
+    --visited-link: #c58af9;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--page);
+    color: var(--ink);
+    font:
+        16px/1.65 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+}
+
+body {
+    max-width: 960px;
+    min-height: 100vh;
+    margin: 2rem auto;
+    padding: 2rem clamp(1.25rem, 5vw, 3.5rem);
+    background: var(--paper);
+    border: 1px solid var(--frame);
+}
+
+h1,
+h3 {
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    line-height: 1.25;
+    margin: 1.5em 0 0.5em;
+}
+
+h1 {
+    margin-top: 0;
+    padding-bottom: 0.25em;
+    border-bottom: 1px solid var(--rule);
+    font-size: clamp(2rem, 5vw, 2.5rem);
+}
+
+h3 {
+    font-size: 1.35rem;
+}
+
+a {
+    color: var(--link);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+a:visited {
+    color: var(--visited-link);
+}
+
+a:focus-visible {
+    outline: 2px solid #36c;
+    outline-offset: 2px;
+}
+
+li {
+    display: list-item;
+    margin-left: 2em;
+    padding: 0.2em 0;
+    list-style: disc;
+}
+
+@media (max-width: 600px) {
+    body {
+        margin: 0;
+        padding: 1.25rem;
+        border: 0;
+    }
+}

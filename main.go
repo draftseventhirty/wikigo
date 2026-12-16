@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"html/template"
 	"log"
 	"os"
@@ -20,6 +21,17 @@ type PageData struct {
 	Title   string
 	Style   template.CSS
 	Content template.HTML
+}
+
+type PageLink struct {
+	PageLink  string
+	PageTitle string
+}
+
+type IndexData struct {
+	Title string
+	Style template.CSS
+	Pages []PageLink
 }
 
 func cleanFileName(str string) string {
@@ -49,10 +61,13 @@ func createDir(path string) {
 }
 
 func printStats(files int, time float64) {
-	if files == 1 {
-		fmt.Println(fmt.Sprintf("Wrote %d file in %f seconds", files, time))
-	} else {
-		fmt.Println(fmt.Sprintf("Wrote %d files in %f seconds", files, time))
+	switch files {
+	case 1:
+		fmt.Printf("Wrote 1 file in %f seconds\n", time)
+	case 0:
+		fmt.Println("No files written")
+	default:
+		fmt.Printf("Wrote %d files in %f seconds\n", files, time)
 	}
 }
 
@@ -95,31 +110,65 @@ func genPage(file string) {
 	}
 }
 
-func genIndex(path string) {
-	entries, err := os.ReadDir(path)
+func genIndex(out string, loc string, rel string) {
+	entries, err := os.ReadDir(loc)
 	if err != nil {
 		log.Fatal(err)
 	}
-	links := ""
+	var pageLinks []PageLink
 
 	for _, entry := range entries {
 		if entry.IsDir() {
 			continue
 		}
-		fullPath := filepath.Join(path, entry.Name())
-		links += (fullPath + "\n")
+		page, err := os.ReadFile(filepath.Join(loc, entry.Name()))
+		if err != nil {
+			panic(err)
+		}
+		_, rest, _ := strings.Cut(string(page), "<title>")
+		pageTitle, _, found := strings.Cut(rest, "</title>")
+		if !found {
+			panic(fmt.Errorf("could not find page title in %s", entry.Name()))
+		}
+		pageLinks = append(pageLinks, PageLink{
+			PageLink:  filepath.ToSlash(filepath.Join(rel, entry.Name())),
+			PageTitle: html.UnescapeString(strings.Join(strings.Fields(pageTitle), " ")),
+		})
 	}
-	fmt.Println(links)
+
+	style, err := os.ReadFile("./template/index-style.css")
+	if err != nil {
+		panic(err)
+	}
+	indexTemplate := template.Must(template.ParseFiles("./template/index.html"))
+	data := IndexData{
+		Title: "WikiGo",
+		Style: template.CSS(style),
+		Pages: pageLinks,
+	}
+
+	var output bytes.Buffer
+	if err := indexTemplate.Execute(&output, data); err != nil {
+		panic(err)
+	}
+
+	finalPath := filepath.Join(out, "index.html")
+	if err := os.WriteFile(finalPath, []byte(gohtml.Format(output.String())), 0644); err != nil {
+		panic(err)
+	}
 }
 
 func main() {
 	generatedPages := 0
 	start := time.Now()
 	dir := "./in/pages/"
-	outDir := "./out/pages"
+	outDir := "./out/"
+	gpDir := "./out/pages"
+	relOutDir := "./pages"
 
 	createDir(dir)
 	createDir(outDir)
+	createDir(gpDir)
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -135,7 +184,9 @@ func main() {
 		genPage(fullPath)
 		generatedPages++
 	}
-	genIndex(outDir)
+	if len(entries) != 0 {
+		genIndex(outDir, gpDir, relOutDir)
+	}
 	elapsed := time.Since(start)
 	printStats(generatedPages, elapsed.Seconds())
 }
