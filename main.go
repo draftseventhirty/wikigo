@@ -12,17 +12,27 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/BurntSushi/toml"
 	"github.com/yosssi/gohtml"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/text"
 	"go.abhg.dev/goldmark/anchor"
 )
 
+type Heading struct {
+	Level int
+	ID    string
+	Text  string
+}
+
 type PageData struct {
-	Title   string
-	Style   template.CSS
-	Content template.HTML
+	Title    string
+	Style    template.CSS
+	Content  template.HTML
+	Headings []Heading
 }
 
 type PageLink struct {
@@ -34,6 +44,12 @@ type IndexData struct {
 	Title string
 	Style template.CSS
 	Pages []PageLink
+}
+
+type Config struct {
+	Title     string `toml:"title"`
+	InputDir  string `toml:"inputDir"`
+	OutputDir string `toml:"outputDir"`
 }
 
 func cleanFileName(str string) string {
@@ -62,6 +78,23 @@ func createDir(path string) {
 	}
 }
 
+func initConfig(path string) (Config, error) {
+	cfg := Config{
+		OutputDir: "public",
+	}
+
+	meta, err := toml.DecodeFile(path, &cfg)
+	if err != nil {
+		return Config{}, fmt.Errorf("decode config %q: %w", path, err)
+	}
+
+	if undecoded := meta.Undecoded(); len(undecoded) > 0 {
+		return Config{}, fmt.Errorf("unknown keys in %q: %v", path, undecoded)
+	}
+
+	return cfg, nil
+}
+
 func printStats(files int, time float64) {
 	switch files {
 	case 1:
@@ -73,7 +106,34 @@ func printStats(files int, time float64) {
 	}
 }
 
-func genPage(file string) {
+func collectHeadings(source []byte) []Heading {
+	// Parse without the anchor extender so heading text stays free of the
+	// trailing "¶" anchor that it injects into the AST.
+	md := goldmark.New(goldmark.WithParserOptions(parser.WithAutoHeadingID()))
+	doc := md.Parser().Parse(text.NewReader(source))
+
+	var headings []Heading
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		h, ok := n.(*ast.Heading)
+		// Level 1 is the page title, so the list starts at the first section.
+		if !ok || h.Level < 2 {
+			return ast.WalkContinue, nil
+		}
+		id, _ := h.AttributeString("id")
+		headings = append(headings, Heading{
+			Level: h.Level,
+			ID:    fmt.Sprintf("%s", id),
+			Text:  string(h.Text(source)),
+		})
+		return ast.WalkContinue, nil
+	})
+	return headings
+}
+
+func genPage(file string, out string) {
 	fileContent, fileErr := os.ReadFile(file)
 	if fileErr != nil {
 		panic(fileErr)
@@ -83,7 +143,7 @@ func genPage(file string) {
 	md := goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
 		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
-		goldmark.WithExtensions(&anchor.Extender{}),
+		goldmark.WithExtensions(&anchor.Extender{Texter: anchor.Text("#")}),
 	)
 
 	var buf bytes.Buffer
@@ -97,9 +157,10 @@ func genPage(file string) {
 	pageTitle = pageTitle[2:]
 
 	data := PageData{
-		Title:   pageTitle,
-		Style:   template.CSS(style),
-		Content: template.HTML(gohtml.Format(buf.String())),
+		Title:    pageTitle,
+		Style:    template.CSS(style),
+		Content:  template.HTML(gohtml.Format(buf.String())),
+		Headings: collectHeadings(fileContent),
 	}
 
 	var output bytes.Buffer
@@ -108,13 +169,18 @@ func genPage(file string) {
 	}
 
 	formatted := gohtml.Format(output.String())
-	finalPath := fmt.Sprintf("./out/pages/%s.html", strings.ToLower(cleanFileName(pageTitle)))
+	finalPath := fmt.Sprintf("%s/%s.html", out, strings.ToLower(cleanFileName(pageTitle)))
 	if err := os.WriteFile(finalPath, []byte(formatted), 0644); err != nil {
 		panic(err)
 	}
 }
 
 func genIndex(out string, loc string, rel string) {
+	cfg, err := initConfig("./config.toml")
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	entries, err := os.ReadDir(loc)
 	if err != nil {
 		log.Fatal(err)
@@ -146,7 +212,7 @@ func genIndex(out string, loc string, rel string) {
 	}
 	indexTemplate := template.Must(template.ParseFiles("./template/index.html"))
 	data := IndexData{
-		Title: "WikiGo",
+		Title: cfg.Title,
 		Style: template.CSS(style),
 		Pages: pageLinks,
 	}
@@ -163,11 +229,15 @@ func genIndex(out string, loc string, rel string) {
 }
 
 func main() {
+	cfg, err := initConfig("./config.toml")
+	if err != nil {
+		log.Fatal(err)
+	}
 	generatedPages := 0
 	start := time.Now()
-	dir := "./in/pages/"
-	outDir := "./out/"
-	gpDir := "./out/pages"
+	dir := cfg.InputDir
+	outDir := cfg.OutputDir
+	gpDir := cfg.OutputDir + "/pages"
 	relOutDir := "./pages"
 
 	createDir(dir)
@@ -185,7 +255,7 @@ func main() {
 		}
 
 		fullPath := filepath.Join(dir, entry.Name())
-		genPage(fullPath)
+		genPage(fullPath, gpDir)
 		generatedPages++
 	}
 	if len(entries) != 0 {

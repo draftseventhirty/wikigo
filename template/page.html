@@ -15,7 +15,19 @@
             {{.Style}}
         </style>
     </head>
-    <body>
-        {{.Content}}
+    <body{{ if not .Headings }} class="no-toc"{{ end }}>
+        {{ if .Headings }}
+        <nav class="toc" aria-label="Contents">
+            <p class="toc-title">Contents</p>
+            <ul>
+                {{ range .Headings }}
+                <li class="toc-h{{ .Level }}"><a href="#{{ .ID }}">{{ .Text }}</a></li>
+                {{ end }}
+            </ul>
+        </nav>
+        {{ end }}
+        <main>
+            {{.Content}}
+        </main>
     </body>
 </html>
