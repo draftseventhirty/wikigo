@@ -15,6 +15,8 @@ import (
 	"github.com/yosssi/gohtml"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
+	"go.abhg.dev/goldmark/anchor"
 )
 
 type PageData struct {
@@ -80,6 +82,8 @@ func genPage(file string) {
 
 	md := goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
+		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
+		goldmark.WithExtensions(&anchor.Extender{}),
 	)
 
 	var buf bytes.Buffer
